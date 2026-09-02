@@ -1,21 +1,21 @@
 export const Theme = {
   colors: {
     background: {
-      primary: '#F4F7F4',
+      primary: '#F8FAFC',
     },
     brand: {
-      primary: '#2E7D32',
-      secondary: '#81C784',
+      primary: '#059669', // Emerald Green
+      secondary: '#34D399',
     },
     accent: {
-      warning: '#F9A825',
+      warning: '#F59E0B',
     },
     surface: {
       card: '#FFFFFF',
     },
     text: {
-      primary: '#1C2826',
-      secondary: '#4A5D58',
+      primary: '#0F172A',
+      secondary: '#64748B',
       inverse: '#FFFFFF',
     },
   },
@@ -48,5 +48,28 @@ export const Theme = {
   touchTarget: {
     minHeight: 48,
     minWidth: 48,
+  },
+  radius: {
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+    pill: 999,
+  },
+  shadows: {
+    soft: {
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.04,
+      shadowRadius: 16,
+      elevation: 3,
+    },
+    medium: {
+      shadowColor: '#059669',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.12,
+      shadowRadius: 24,
+      elevation: 10,
+    }
   }
 };

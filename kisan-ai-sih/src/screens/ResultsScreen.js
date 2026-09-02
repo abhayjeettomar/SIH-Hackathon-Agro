@@ -2,8 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, ToastAndroid, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertTriangle, CheckCircle } from 'lucide-react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Theme } from '../theme/Theme';
 import { useAppContext } from '../context/AppProvider';
+import { Header } from '../components/Header';
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
 
@@ -33,60 +35,70 @@ export const ResultsScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.appBar}>
-        <ArrowLeft 
-          color={Theme.colors.brand.primary} 
-          size={24} 
-          onPress={() => navigation.popToTop()} 
-          accessibilityRole="button"
-          accessibilityLabel="Back to Dashboard"
-        />
-        <Text style={styles.appName}>{t('aiReportTitle')}</Text>
-        <View style={{width: 24}} /> 
-      </View>
+      <Header navigation={navigation} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Hero Module */}
-        <View style={[styles.hero, { backgroundColor: isGoodScenario ? Theme.colors.brand.secondary : Theme.colors.accent.warning }]}>
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(100)} style={[styles.hero, { backgroundColor: isGoodScenario ? Theme.colors.brand.secondary : Theme.colors.accent.warning }]}>
           <Text style={styles.heroText}>
             {isGoodScenario ? t('highlyFavorable') : t('cautionAdvised')}
           </Text>
-        </View>
+        </Animated.View>
 
-        {/* Data Module A: Soil Profile */}
-        <Card>
-          <Text style={styles.sectionTitle}>{t('detectedSoilType')}</Text>
-          <Text style={styles.dataText}>
-            {isGurugram ? t('soilGurugram') : data.district + ' Soil'}
-          </Text>
-          <Text style={styles.subDataText}>{t('phLevel')}</Text>
-          <Text style={styles.subDataText}>{t('organicCarbon')}</Text>
-        </Card>
+        {/* Data Module B: Soil Profile & NPK */}
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(200)}>
+          <Card>
+            <Text style={styles.sectionTitle}>{t('detectedSoilType')}</Text>
+            <Text style={styles.dataText}>
+              {isGurugram ? t('soilGurugram') : data.district + ' Soil'}
+            </Text>
+            <View style={{ marginTop: 8 }}>
+              <Text style={styles.subDataText}>Nitrogen (N) - {data.agronomyData ? data.agronomyData.npk.n : 42} mg/kg</Text>
+              <View style={styles.progressBarBg}>
+                <View style={[styles.progressBarFill, { width: `${Math.min(100, (data.agronomyData ? data.agronomyData.npk.n : 42))}%`, backgroundColor: '#EF4444' }]} />
+              </View>
+              
+              <Text style={styles.subDataText}>Phosphorus (P) - {data.agronomyData ? data.agronomyData.npk.p : 68} mg/kg</Text>
+              <View style={styles.progressBarBg}>
+                <View style={[styles.progressBarFill, { width: `${Math.min(100, (data.agronomyData ? data.agronomyData.npk.p : 68))}%`, backgroundColor: '#F59E0B' }]} />
+              </View>
 
-        {/* Data Module B: Seed Compatibility */}
-        <Card>
-          <Text style={styles.sectionTitle}>{t('seedCompatibility')}</Text>
-          <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: '85%' }]} />
-          </View>
-          <Text style={styles.subDataText}>85% {t('geneticMatch')}</Text>
-        </Card>
-
-        {/* Data Module C: AI Fertilizer Recommendations */}
-        <Card>
-          <Text style={styles.sectionTitle}>{t('aiRecommendations')}</Text>
-          {!isGoodScenario ? (
-            <View style={styles.recommendationItem}>
-              <AlertTriangle color={Theme.colors.accent.warning} size={24} />
-              <Text style={styles.recommendationText}>{t('ureaWarning')}</Text>
+              <Text style={styles.subDataText}>Potassium (K) - {data.agronomyData ? data.agronomyData.npk.k : 91} mg/kg</Text>
+              <View style={styles.progressBarBg}>
+                <View style={[styles.progressBarFill, { width: `${Math.min(100, (data.agronomyData ? data.agronomyData.npk.k : 91))}%`, backgroundColor: Theme.colors.brand.primary }]} />
+              </View>
             </View>
-          ) : (
-            <View style={styles.recommendationItem}>
-              <CheckCircle color={Theme.colors.brand.primary} size={24} />
-              <Text style={styles.recommendationText}>Current fertilizer regimen is optimal for the detected soil profile.</Text>
+          </Card>
+        </Animated.View>
+
+        {/* Data Module C: Seed Compatibility */}
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(300)}>
+          <Card>
+            <Text style={styles.sectionTitle}>{t('seedCompatibility')}</Text>
+            <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarFill, { width: '85%' }]} />
             </View>
-          )}
-        </Card>
+            <Text style={styles.subDataText}>85% {t('geneticMatch')}</Text>
+          </Card>
+        </Animated.View>
+
+        {/* Data Module D: AI Fertilizer Recommendations */}
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(400)}>
+          <Card>
+            <Text style={styles.sectionTitle}>{t('aiRecommendations')}</Text>
+            {!isGoodScenario ? (
+              <View style={styles.recommendationItem}>
+                <AlertTriangle color={Theme.colors.accent.warning} size={24} />
+                <Text style={styles.recommendationText}>{t('ureaWarning')}</Text>
+              </View>
+            ) : (
+              <View style={styles.recommendationItem}>
+                <CheckCircle color={Theme.colors.brand.primary} size={24} />
+                <Text style={styles.recommendationText}>Current fertilizer regimen is optimal for the detected soil profile.</Text>
+              </View>
+            )}
+          </Card>
+        </Animated.View>
       </ScrollView>
 
       {/* Bottom Action Area */}
@@ -112,29 +124,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Theme.colors.background.primary,
   },
-  appBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Theme.spacing.md,
-    backgroundColor: Theme.colors.surface.card,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  appName: {
-    fontSize: Theme.typography.h2.fontSize,
-    fontWeight: Theme.typography.h2.fontWeight,
-    color: Theme.colors.brand.primary,
-  },
   scrollContent: {
     padding: Theme.spacing.md,
     paddingBottom: 100, // For footer
   },
   hero: {
     padding: Theme.spacing.lg,
-    borderRadius: 8,
-    marginBottom: Theme.spacing.md,
+    borderRadius: Theme.radius.lg,
+    marginBottom: Theme.spacing.lg,
     alignItems: 'center',
+    ...Theme.shadows.medium,
   },
   heroText: {
     fontSize: Theme.typography.h2.fontSize,
@@ -159,10 +158,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   progressBarBg: {
-    height: 12,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 6,
-    marginBottom: Theme.spacing.sm,
+    height: 8,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 4,
+    marginBottom: Theme.spacing.md,
     overflow: 'hidden',
   },
   progressBarFill: {

@@ -2,12 +2,17 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, ToastAndroid, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Picker } from '@react-native-picker/picker';
-import { Sun, WifiOff, Wifi } from 'lucide-react-native';
+import { Sun } from 'lucide-react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Theme } from '../theme/Theme';
 import { useAppContext } from '../context/AppProvider';
+import { Header } from '../components/Header';
 import { Card } from '../components/Card';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { SearchableSelect } from '../components/SearchableSelect';
+import locations from '../data/locations.json';
+import { fetchAgronomyData } from '../utils/agronomyEngine';
 
 export const DashboardScreen = ({ navigation }) => {
   const { 
@@ -16,8 +21,27 @@ export const DashboardScreen = ({ navigation }) => {
     isOfflineMode, t 
   } = useAppContext();
 
-  const handleLanguageToggle = () => {
-    toggleLanguage(currentLanguage === 'en' ? 'hi' : 'en');
+  const [isLoadingGeodata, setIsLoadingGeodata] = React.useState(false);
+
+  const states = Object.keys(locations).sort();
+  const districts = appState.state ? locations[appState.state].sort() : [];
+
+  const handleStateChange = (val) => {
+    updateAppState('state', val);
+    updateAppState('district', ''); // Reset district when state changes
+    updateAppState('agronomyData', null);
+  };
+
+  const handleDistrictChange = (val) => {
+    updateAppState('district', val);
+    setIsLoadingGeodata(true);
+    
+    // Simulate API fetch delay
+    setTimeout(() => {
+      const data = fetchAgronomyData(appState.state, val);
+      updateAppState('agronomyData', data);
+      setIsLoadingGeodata(false);
+    }, 1200);
   };
 
   const handleVoicePress = () => {
@@ -38,57 +62,80 @@ export const DashboardScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.appBar}>
-        <Text style={styles.appName}>{t('appTitle')}</Text>
-        <View style={styles.appBarActions}>
-          <PrimaryButton 
-            title={currentLanguage.toUpperCase()} 
-            onPress={handleLanguageToggle} 
-            variant="outline"
-            style={styles.langToggle}
-          />
-          {isOfflineMode ? 
-            <WifiOff color={Theme.colors.text.primary} size={24} /> : 
-            <Wifi color={Theme.colors.brand.primary} size={24} />
-          }
-        </View>
-      </View>
+      <Header navigation={navigation} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Module A: Context Bar */}
-        <View style={styles.contextBar}>
-          <Sun color={Theme.colors.accent.warning} size={20} />
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(100)} style={styles.contextBar}>
+          <View style={styles.contextIconBg}>
+            <Sun color={Theme.colors.accent.warning} size={20} />
+          </View>
           <Text style={styles.contextText}>{t('weatherMock')}{t(appState.district.toLowerCase())}</Text>
-        </View>
+        </Animated.View>
 
         {/* Module B: Location Data */}
-        <Card>
-          <Text style={styles.cardTitle}>{t('locationDetails')}</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={appState.state}
-              onValueChange={(val) => updateAppState('state', val)}
-              style={styles.picker}
-            >
-              <Picker.Item label={t('haryana')} value="Haryana" />
-              <Picker.Item label={t('punjab')} value="Punjab" />
-              <Picker.Item label={t('maharashtra')} value="Maharashtra" />
-            </Picker>
-          </View>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={appState.district}
-              onValueChange={(val) => updateAppState('district', val)}
-              style={styles.picker}
-            >
-              <Picker.Item label={t('gurugram')} value="Gurugram" />
-              <Picker.Item label={t('karnal')} value="Karnal" />
-              <Picker.Item label={t('pune')} value="Pune" />
-            </Picker>
-          </View>
-        </Card>
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(200)}>
+          <Card>
+            <Text style={styles.cardTitle}>{t('locationDetails')}</Text>
+            <SearchableSelect 
+              label="State"
+              value={appState.state}
+              options={states}
+              onSelect={handleStateChange}
+              placeholder="Search State..."
+            />
+            <SearchableSelect 
+              label="District"
+              value={appState.district}
+              options={districts}
+              onSelect={handleDistrictChange}
+              placeholder="Search District..."
+              disabled={!appState.state}
+            />
+          </Card>
+        </Animated.View>
 
+        {/* Module B.5: Geospatial Simulation Result */}
+        {isLoadingGeodata && (
+          <Animated.View entering={FadeInUp.springify()}>
+            <Card style={styles.loadingCard}>
+              <Text style={styles.loadingText}>📡 Fetching SoilGrids & IMDLib Data...</Text>
+            </Card>
+          </Animated.View>
+        )}
+
+        {!isLoadingGeodata && appState.agronomyData && (
+          <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8)}>
+            <Card style={styles.geoCard}>
+              <Text style={styles.geoTitle}>Detected Geospatial Profile</Text>
+              
+              <View style={styles.geoRow}>
+                <View style={styles.geoBox}>
+                  <Text style={styles.geoLabel}>Soil Type</Text>
+                  <Text style={styles.geoValue}>{appState.agronomyData.soilType}</Text>
+                </View>
+                <View style={styles.geoBox}>
+                  <Text style={styles.geoLabel}>Avg Rainfall</Text>
+                  <Text style={styles.geoValue}>{appState.agronomyData.climate.rainfall}mm</Text>
+                </View>
+              </View>
+
+              <Text style={styles.geoLabel}>Texture Profile (Sand/Silt/Clay)</Text>
+              <View style={styles.textureBar}>
+                <View style={[styles.textureSegment, { backgroundColor: '#FCD34D', width: `${appState.agronomyData.texture.sand}%` }]} />
+                <View style={[styles.textureSegment, { backgroundColor: '#D4D4D8', width: `${appState.agronomyData.texture.silt}%` }]} />
+                <View style={[styles.textureSegment, { backgroundColor: '#B45309', width: `${appState.agronomyData.texture.clay}%` }]} />
+              </View>
+              <View style={styles.textureLegend}>
+                <Text style={styles.legendText}>🟡 Sand {appState.agronomyData.texture.sand}%</Text>
+                <Text style={styles.legendText}>⚪ Silt {appState.agronomyData.texture.silt}%</Text>
+                <Text style={styles.legendText}>🟤 Clay {appState.agronomyData.texture.clay}%</Text>
+              </View>
+            </Card>
+          </Animated.View>
+        )}
         {/* Module C: Agronomy Data */}
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(300)}>
         <Card>
           <CustomInput 
             placeholder={t('previousCrop')}
@@ -112,6 +159,7 @@ export const DashboardScreen = ({ navigation }) => {
             onIconPress={handleVoicePress}
           />
         </Card>
+        </Animated.View>
       </ScrollView>
 
       {/* Module D: Action Area */}
@@ -130,29 +178,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Theme.colors.background.primary,
   },
-  appBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Theme.spacing.md,
-    backgroundColor: Theme.colors.surface.card,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  appName: {
-    fontSize: Theme.typography.h2.fontSize,
-    fontWeight: Theme.typography.h2.fontWeight,
-    color: Theme.colors.brand.primary,
-  },
-  appBarActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  langToggle: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    marginRight: 12,
-  },
   scrollContent: {
     padding: Theme.spacing.md,
     paddingBottom: 100, // For sticky footer
@@ -160,15 +185,23 @@ const styles = StyleSheet.create({
   contextBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Theme.colors.surface.card,
+    backgroundColor: '#FFFBEB',
     padding: Theme.spacing.sm,
-    borderRadius: 8,
-    marginBottom: Theme.spacing.md,
+    borderRadius: Theme.radius.pill,
+    marginBottom: Theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: '#FEF3C7',
+  },
+  contextIconBg: {
+    backgroundColor: '#FEF3C7',
+    padding: 6,
+    borderRadius: 16,
   },
   contextText: {
     marginLeft: Theme.spacing.sm,
     fontSize: Theme.typography.caption.fontSize,
-    color: Theme.colors.text.secondary,
+    color: '#92400E',
+    fontWeight: '600',
   },
   cardTitle: {
     fontSize: Theme.typography.body.fontSize,
@@ -176,17 +209,67 @@ const styles = StyleSheet.create({
     color: Theme.colors.brand.primary,
     marginBottom: Theme.spacing.md,
   },
-  pickerContainer: {
-    borderWidth: 1,
-    borderColor: Theme.colors.text.secondary,
-    borderRadius: 8,
-    marginBottom: Theme.spacing.md,
-    overflow: 'hidden',
+  loadingCard: {
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    padding: Theme.spacing.lg,
   },
-  picker: {
-    minHeight: 48,
-    width: '100%',
+  loadingText: {
+    color: '#1D4ED8',
+    fontWeight: 'bold',
+  },
+  geoCard: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  geoTitle: {
+    fontSize: Theme.typography.body.fontSize,
+    fontWeight: 'bold',
+    color: Theme.colors.brand.primary,
+    marginBottom: Theme.spacing.md,
+  },
+  geoRow: {
+    flexDirection: 'row',
+    gap: Theme.spacing.md,
+    marginBottom: Theme.spacing.md,
+  },
+  geoBox: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    padding: Theme.spacing.sm,
+    borderRadius: Theme.radius.sm,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  geoLabel: {
+    fontSize: Theme.typography.caption.fontSize,
+    color: Theme.colors.text.secondary,
+    marginBottom: 2,
+  },
+  geoValue: {
+    fontSize: Theme.typography.body.fontSize,
+    fontWeight: 'bold',
     color: Theme.colors.text.primary,
+  },
+  textureBar: {
+    flexDirection: 'row',
+    height: 12,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: Theme.spacing.xs,
+    marginBottom: Theme.spacing.sm,
+  },
+  textureSegment: {
+    height: '100%',
+  },
+  textureLegend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  legendText: {
+    fontSize: 10,
+    color: Theme.colors.text.secondary,
   },
   footer: {
     position: 'absolute',
