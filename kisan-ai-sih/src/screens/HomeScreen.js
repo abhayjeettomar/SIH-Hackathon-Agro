@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Leaf, FileText, Info, Code, ShieldCheck, Sun, Droplets, MapPin, Activity } from 'lucide-react-native';
-import Animated, { FadeInDown, FadeIn, ZoomIn } from 'react-native-reanimated';
+import { Leaf, FileText, Info, Code, ShieldCheck, Sun, Droplets, MapPin, Activity, HelpCircle, ArrowUp, ArrowDown } from 'lucide-react-native';
+import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { Theme } from '../theme/Theme';
 import { useAppContext } from '../context/AppProvider';
 import { Header } from '../components/Header';
@@ -13,6 +13,17 @@ import { TopRibbon } from '../components/TopRibbon';
 export const HomeScreen = ({ navigation }) => {
   const { currentLanguage, toggleLanguage, isOfflineMode, t } = useAppContext();
   const [activeTab, setActiveTab] = useState('home');
+
+  // Tour State: 1 = Language button, 2 = Soil Analysis card, 0 = Done/Closed
+  const [tourStep, setTourStep] = useState(1);
+
+  const nextTourStep = () => {
+    if (tourStep === 1) {
+      setTourStep(2);
+    } else {
+      setTourStep(0); // Finished
+    }
+  };
 
   const renderHomeContent = () => (
     <Animated.View entering={FadeIn.duration(400)} style={styles.tabContent}>
@@ -31,7 +42,7 @@ export const HomeScreen = ({ navigation }) => {
 
       {/* Main Hero Card (Start Analysis) */}
       <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(200)}>
-        <View style={styles.primaryActionCard}>
+        <View style={[styles.primaryActionCard, tourStep === 2 && styles.highlightedElement]}>
           <View style={styles.primaryActionHeader}>
             <View style={styles.glassCircle}>
               <Leaf color={Theme.colors.surface.card} size={32} />
@@ -126,6 +137,65 @@ export const HomeScreen = ({ navigation }) => {
         {activeTab === 'saved' && renderSavedContent()}
         {activeTab === 'about' && renderAboutContent()}
       </ScrollView>
+
+      {/* Floating Tutorial Button to re-open anytime */}
+      {tourStep === 0 && (
+        <TouchableOpacity style={styles.helpFab} onPress={() => setTourStep(1)}>
+          <HelpCircle color="#FFFFFF" size={24} />
+          <Text style={styles.helpFabText}>मदद / Help</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* --- TUTORIAL OVERLAY --- */}
+      {tourStep > 0 && (
+        <Pressable style={styles.overlay} onPress={nextTourStep}>
+          
+          {/* STEP 1: Pointing Up to the EN Language Button */}
+          {tourStep === 1 && (
+            <Animated.View entering={FadeInDown.duration(300)} style={styles.step1Container}>
+              <View style={styles.arrowUpWrapper}>
+                <ArrowUp color="#FACC15" size={32} strokeWidth={3} />
+              </View>
+              <View style={styles.tooltipBox}>
+                <Text style={styles.tooltipHeader}>🌐 भाषा बदलें / Change Language</Text>
+                <Text style={styles.tooltipHindi}>
+                  अपनी भाषा (हिंदी / English) चुनने के लिए ऊपर दिए गए 'EN' बटन को दबाएं।
+                </Text>
+                <Text style={styles.tooltipEnglish}>
+                  Tap the 'EN' button above to switch between Hindi and English.
+                </Text>
+                <View style={styles.tooltipFooter}>
+                  <Text style={styles.stepIndicator}>1 of 2</Text>
+                  <Text style={styles.nextPrompt}>कहीं भी क्लिक करें / Tap anywhere ➔</Text>
+                </View>
+              </View>
+            </Animated.View>
+          )}
+
+          {/* STEP 2: Pointing Down to Start Soil Analysis */}
+          {tourStep === 2 && (
+            <Animated.View entering={FadeInDown.duration(300)} style={styles.step2Container}>
+              <View style={styles.tooltipBox}>
+                <Text style={styles.tooltipHeader}>🌱 मिट्टी परीक्षण / Soil Test</Text>
+                <Text style={styles.tooltipHindi}>
+                  अपनी फसल और मिट्टी की नई जांच शुरू करने के लिए इस हरे बॉक्स पर क्लिक करें।
+                </Text>
+                <Text style={styles.tooltipEnglish}>
+                  Tap the green card below to start your AI soil and crop recommendation.
+                </Text>
+                <View style={styles.tooltipFooter}>
+                  <Text style={styles.stepIndicator}>2 of 2</Text>
+                  <Text style={styles.nextPrompt}>समाप्त / Done ✓</Text>
+                </View>
+              </View>
+              <View style={styles.arrowDownWrapper}>
+                <ArrowDown color="#FACC15" size={32} strokeWidth={3} />
+              </View>
+            </Animated.View>
+          )}
+
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 };
@@ -182,6 +252,11 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.brand.primary,
     marginBottom: Theme.spacing.lg,
     ...Theme.shadows.medium,
+  },
+  highlightedElement: {
+    borderWidth: 3,
+    borderColor: '#FACC15',
+    elevation: 10,
   },
   primaryActionHeader: {
     flexDirection: 'row',
@@ -242,7 +317,7 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     borderWidth: 6,
     borderColor: Theme.colors.brand.secondary,
-    borderTopColor: Theme.colors.brand.primary, // Simulate 82%
+    borderTopColor: Theme.colors.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -316,5 +391,111 @@ const styles = StyleSheet.create({
     color: Theme.colors.text.secondary,
     marginTop: Theme.spacing.sm,
     textAlign: 'center',
+  },
+
+  /* --- Overlay & Tooltip Styles --- */
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    zIndex: 99999,
+  },
+  step1Container: {
+    position: 'absolute',
+    top: 65,
+    right: 15,
+    maxWidth: 320,
+    alignItems: 'flex-end',
+  },
+  arrowUpWrapper: {
+    marginRight: 35,
+    marginBottom: 4,
+  },
+  step2Container: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    right: 20,
+    maxWidth: 420,
+    alignSelf: 'center',
+    alignItems: 'center',
+  },
+  arrowDownWrapper: {
+    marginTop: 4,
+  },
+  tooltipBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 18,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 12,
+    borderWidth: 2,
+    borderColor: '#FACC15',
+  },
+  tooltipHeader: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#0F172A',
+    marginBottom: 6,
+  },
+  tooltipHindi: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E293B',
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  tooltipEnglish: {
+    fontSize: 13,
+    color: '#64748B',
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  tooltipFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 8,
+  },
+  stepIndicator: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#94A3B8',
+  },
+  nextPrompt: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#15803D',
+  },
+  helpFab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Theme.colors.brand.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 6,
+    zIndex: 100,
+    gap: 6,
+  },
+  helpFabText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 13,
   }
 });
