@@ -1,12 +1,14 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Network from 'expo-network';
 import { dictionary } from '../locales/dictionary';
 
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   const [currentLanguage, setCurrentLanguage] = useState('en');
-  const [isOfflineMode, setIsOfflineMode] = useState(true);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [hasSeenTour, setHasSeenTour] = useState(false);
   
   const [appState, setAppState] = useState({
     state: 'Haryana',
@@ -17,17 +19,33 @@ export const AppProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    const loadLanguage = async () => {
+    const loadData = async () => {
       try {
         const storedLang = await AsyncStorage.getItem('@language');
         if (storedLang) {
           setCurrentLanguage(storedLang);
         }
       } catch (error) {
-        console.error('Failed to load language', error);
+        console.error('Failed to load language data', error);
       }
     };
-    loadLanguage();
+
+    const checkNetwork = async () => {
+      try {
+        const networkState = await Network.getNetworkStateAsync();
+        // If not connected, or internet not reachable, we are in offline mode.
+        setIsOfflineMode(!networkState.isConnected || !networkState.isInternetReachable);
+      } catch (e) {
+        console.warn("Network check failed", e);
+      }
+    };
+
+    loadData();
+    checkNetwork();
+    
+    // Set up polling for network changes since expo-network doesn't have an event listener for web/all platforms
+    const networkInterval = setInterval(checkNetwork, 5000);
+    return () => clearInterval(networkInterval);
   }, []);
 
   const toggleLanguage = async (lang) => {
@@ -37,6 +55,10 @@ export const AppProvider = ({ children }) => {
     } catch (error) {
       console.error('Failed to save language', error);
     }
+  };
+
+  const completeTour = () => {
+    setHasSeenTour(true);
   };
 
   const updateAppState = (key, value) => {
@@ -58,6 +80,8 @@ export const AppProvider = ({ children }) => {
       updateAppState,
       isOfflineMode,
       setIsOfflineMode,
+      hasSeenTour,
+      completeTour,
       t
     }}>
       {children}

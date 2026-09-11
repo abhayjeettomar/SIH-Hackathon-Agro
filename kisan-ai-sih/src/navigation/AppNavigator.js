@@ -9,9 +9,22 @@ import { AboutScreen } from '../screens/AboutScreen';
 
 const Stack = createNativeStackNavigator();
 
+const linking = {
+  prefixes: ['kisanai://', 'http://localhost:8081', 'http://localhost:8082'],
+  config: {
+    screens: {
+      Home: '',
+      Dashboard: 'dashboard',
+      Processing: 'processing',
+      Results: 'results',
+      About: 'about'
+    }
+  }
+};
+
 export const AppNavigator = () => {
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking}>
       <Stack.Navigator 
         initialRouteName="Home"
         screenOptions={{ headerShown: false }}

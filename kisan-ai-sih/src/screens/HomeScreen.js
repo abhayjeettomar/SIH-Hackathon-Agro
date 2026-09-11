@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Leaf, FileText, Info, Code, ShieldCheck, Sun, Droplets, MapPin, Activity, HelpCircle, ArrowUp, ArrowDown } from 'lucide-react-native';
@@ -11,17 +11,24 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { TopRibbon } from '../components/TopRibbon';
 
 export const HomeScreen = ({ navigation }) => {
-  const { currentLanguage, toggleLanguage, isOfflineMode, t } = useAppContext();
+  const { currentLanguage, toggleLanguage, isOfflineMode, hasSeenTour, completeTour, t } = useAppContext();
   const [activeTab, setActiveTab] = useState('home');
 
   // Tour State: 1 = Language button, 2 = Soil Analysis card, 0 = Done/Closed
-  const [tourStep, setTourStep] = useState(1);
+  const [tourStep, setTourStep] = useState(0);
+
+  useEffect(() => {
+    if (hasSeenTour === false) {
+      setTourStep(1);
+    }
+  }, [hasSeenTour]);
 
   const nextTourStep = () => {
     if (tourStep === 1) {
       setTourStep(2);
     } else {
       setTourStep(0); // Finished
+      completeTour();
     }
   };
 
@@ -139,7 +146,7 @@ export const HomeScreen = ({ navigation }) => {
       </ScrollView>
 
       {/* Floating Tutorial Button to re-open anytime */}
-      {tourStep === 0 && (
+      {tourStep === 0 && hasSeenTour !== null && (
         <TouchableOpacity style={styles.helpFab} onPress={() => setTourStep(1)}>
           <HelpCircle color="#FFFFFF" size={24} />
           <Text style={styles.helpFabText}>मदद / Help</Text>
