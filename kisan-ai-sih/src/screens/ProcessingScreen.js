@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import Animated, { 
   useSharedValue, 
   useAnimatedStyle, 
@@ -37,14 +37,55 @@ export const ProcessingScreen = ({ navigation, route }) => {
       setTextIndex((prev) => (prev + 1) % loadingTexts.length);
     }, 1500);
 
-    // Navigation timer
-    const navTimer = setTimeout(() => {
-      navigation.replace('Results', { data });
-    }, 4500);
+    // Navigation timer or API call
+    const processData = async () => {
+      try {
+        // New FarmerInput payload matching Ultimate Kisan AI Backend
+        const payload = {
+          state: data.state || "Haryana",
+          district: data.district || "Gurugram",
+          tehsil: data.tehsil || "Sample Tehsil",
+          village: data.village || "Sample Village",
+          farmer_name: data.farmer_name || "Anonymous",
+          crop: data.previousCrop || "Rice",
+          seed_variety: data.seedBrand || "Standard",
+          fertilizer: data.fertilizer || "Urea",
+          land_area_acres: parseFloat(data.land_area_acres) || 2.5,
+          season: "Kharif",
+          rainfall: data.agronomyData?.climate?.rainfall || 800.0,
+          temperature: 25.0,
+          n: data.agronomyData?.npk?.n || 40.0,
+          p: data.agronomyData?.npk?.p || 40.0,
+          k: data.agronomyData?.npk?.k || 40.0,
+          ph: 6.5
+        };
+
+        const response = await fetch('http://localhost:8000/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          const apiResult = await response.json();
+          // Pass API result to ResultsScreen
+          navigation.replace('Results', { data: { ...data, apiResult } });
+          return;
+        } else {
+          const errorData = await response.json();
+          Alert.alert("AI Backend Error", errorData.detail || "Invalid input detected.");
+          navigation.goBack();
+        }
+      } catch (error) {
+        Alert.alert("Connection Failed", "Could not connect to the Ultimate Kisan AI Backend. Please ensure the server is running.");
+        navigation.goBack();
+      }
+    };
+
+    processData();
 
     return () => {
       clearInterval(textInterval);
-      clearTimeout(navTimer);
     };
   }, []);
 

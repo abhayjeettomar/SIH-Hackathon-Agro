@@ -134,29 +134,61 @@ export const DashboardScreen = ({ navigation }) => {
             </Card>
           </Animated.View>
         )}
-        {/* Module C: Agronomy Data */}
+        {/* Module C: Farmer Details */}
         <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(300)}>
         <Card>
+          <Text style={styles.cardTitle}>Farmer Details</Text>
           <CustomInput 
-            placeholder={t('previousCrop')}
+            placeholder="Farmer Name"
+            value={appState.farmer_name}
+            onChangeText={(val) => updateAppState('farmer_name', val)}
+          />
+          <CustomInput 
+            placeholder="Tehsil"
+            value={appState.tehsil}
+            onChangeText={(val) => updateAppState('tehsil', val)}
+          />
+          <CustomInput 
+            placeholder="Village"
+            value={appState.village}
+            onChangeText={(val) => updateAppState('village', val)}
+          />
+          <CustomInput 
+            placeholder="Land Area (Acres)"
+            value={appState.land_area_acres.toString()}
+            onChangeText={(val) => updateAppState('land_area_acres', val)}
+            keyboardType="numeric"
+          />
+        </Card>
+        </Animated.View>
+
+        {/* Module D: Agronomy Data */}
+        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(400)}>
+        <Card>
+          <Text style={styles.cardTitle}>Agronomy Inputs</Text>
+          
+          <SearchableSelect 
+            label="Intended Crop"
             value={appState.previousCrop}
-            onChangeText={(val) => updateAppState('previousCrop', val)}
-            iconName="Mic"
-            onIconPress={handleVoicePress}
+            options={['Rice', 'Wheat', 'Maize', 'Cotton', 'Sugarcane', 'Jute', 'Groundnut', 'Soyabean', 'Gram', 'Moong(Green Gram)']}
+            onSelect={(val) => updateAppState('previousCrop', val)}
+            placeholder="Select Crop..."
           />
-          <CustomInput 
-            placeholder={t('seedBrand')}
+          
+          <SearchableSelect 
+            label="Seed Variety"
             value={appState.seedBrand}
-            onChangeText={(val) => updateAppState('seedBrand', val)}
-            iconName="Mic"
-            onIconPress={handleVoicePress}
+            options={['Standard', 'Hybrid', 'Desi', 'High Yielding Variety (HYV)']}
+            onSelect={(val) => updateAppState('seedBrand', val)}
+            placeholder="Select Seed..."
           />
-          <CustomInput 
-            placeholder={t('currentFertilizer')}
+
+          <SearchableSelect 
+            label="Fertilizer Type"
             value={appState.fertilizer}
-            onChangeText={(val) => updateAppState('fertilizer', val)}
-            iconName="Mic"
-            onIconPress={handleVoicePress}
+            options={['Urea', 'DAP', 'NPK 12:32:16', 'SSP', 'MOP', 'Organic Manure']}
+            onSelect={(val) => updateAppState('fertilizer', val)}
+            placeholder="Select Fertilizer..."
           />
         </Card>
         </Animated.View>

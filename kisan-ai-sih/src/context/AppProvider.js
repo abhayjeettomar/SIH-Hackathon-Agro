@@ -13,9 +13,13 @@ export const AppProvider = ({ children }) => {
   const [appState, setAppState] = useState({
     state: 'Haryana',
     district: 'Gurugram',
-    previousCrop: '',
-    seedBrand: '',
-    fertilizer: ''
+    tehsil: '',
+    village: '',
+    farmer_name: '',
+    land_area_acres: '',
+    previousCrop: 'Rice',
+    seedBrand: 'Standard',
+    fertilizer: 'Urea'
   });
 
   useEffect(() => {

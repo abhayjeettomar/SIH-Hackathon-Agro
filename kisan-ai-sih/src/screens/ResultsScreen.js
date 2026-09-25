@@ -38,12 +38,49 @@ export const ResultsScreen = ({ navigation, route }) => {
       <Header navigation={navigation} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Hero Module */}
-        <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(100)} style={[styles.hero, { backgroundColor: isGoodScenario ? Theme.colors.brand.secondary : Theme.colors.accent.warning }]}>
-          <Text style={styles.heroText}>
-            {isGoodScenario ? t('highlyFavorable') : t('cautionAdvised')}
-          </Text>
-        </Animated.View>
+        {/* Hero Module: Yield & Price Forecast */}
+        {data.apiResult ? (
+          <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(100)} style={[styles.hero, { backgroundColor: Theme.colors.brand.primary }]}>
+            <Text style={styles.heroSubText}>Predicted Yield</Text>
+            <Text style={styles.heroText}>
+              {data.apiResult.predicted_yield_per_hectare.toFixed(2)} Tons / Ha
+            </Text>
+            
+            <View style={styles.heroDivider} />
+            
+            <Text style={styles.heroSubText}>Predicted Total Production</Text>
+            <Text style={styles.heroText}>
+              {data.apiResult.predicted_total_production.toFixed(2)} Tons
+            </Text>
+            
+              <>
+                <View style={styles.heroDivider} />
+                <Text style={styles.heroSubText}>Expected Market Price</Text>
+                <Text style={styles.heroText}>
+                  ₹{data.apiResult.predicted_market_price_per_quintal.toFixed(2)} / Qtl
+                </Text>
+                
+                <View style={styles.heroDivider} />
+                <Text style={styles.heroSubText}>Govt MSP</Text>
+                <Text style={styles.heroText}>
+                  ₹{data.apiResult.predicted_msp_per_quintal.toFixed(2)} / Qtl
+                </Text>
+                
+                <View style={styles.heroDivider} />
+                <Text style={[styles.heroSubText, { color: Theme.colors.accent.warning }]}>AI Recommendation</Text>
+                <Text style={styles.heroText}>
+                  {data.apiResult.recommendation}
+                </Text>
+              </>
+            )}
+          </Animated.View>
+        ) : (
+          <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(100)} style={[styles.hero, { backgroundColor: isGoodScenario ? Theme.colors.brand.secondary : Theme.colors.accent.warning }]}>
+            <Text style={styles.heroText}>
+              {isGoodScenario ? t('highlyFavorable') : t('cautionAdvised')}
+            </Text>
+          </Animated.View>
+        )}
 
         {/* Data Module B: Soil Profile & NPK */}
         <Animated.View entering={FadeInDown.springify().damping(14).mass(0.8).delay(200)}>
@@ -139,6 +176,21 @@ const styles = StyleSheet.create({
     fontSize: Theme.typography.h2.fontSize,
     fontWeight: Theme.typography.h1.fontWeight,
     color: Theme.colors.surface.card,
+    textAlign: 'center',
+  },
+  heroSubText: {
+    fontSize: Theme.typography.caption.fontSize,
+    color: '#E2E8F0',
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: 8,
+  },
+  heroDivider: {
+    height: 1,
+    width: '100%',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    marginVertical: 12,
   },
   sectionTitle: {
     fontSize: Theme.typography.body.fontSize,
