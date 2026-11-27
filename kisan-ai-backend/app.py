@@ -124,13 +124,24 @@ def predict(data: FarmerInput):
     # Encode
     for col in df_input.columns:
         if col in encoders:
-            val = str(df_input[col].iloc[0]).strip().title()
+            raw_val = str(df_input[col].iloc[0]).strip()
+            matched_val = None
+            if raw_val in encoders[col].classes_:
+                matched_val = raw_val
+            elif raw_val.upper() in encoders[col].classes_:
+                matched_val = raw_val.upper()
+            elif raw_val.title() in encoders[col].classes_:
+                matched_val = raw_val.title()
+            else:
+                for cls in encoders[col].classes_:
+                    if str(cls).strip().lower() == raw_val.lower():
+                        matched_val = cls
+                        break
             
-            # Check if value exists in the encoder's classes
-            if val not in encoders[col].classes_:
-                raise HTTPException(status_code=400, detail=f"Invalid Input: Unrecognized {col} '{val}'")
+            if matched_val is None:
+                raise HTTPException(status_code=400, detail=f"Invalid Input: Unrecognized {col} '{raw_val}'")
                 
-            df_input[col] = encoders[col].transform([val])[0]
+            df_input[col] = encoders[col].transform([matched_val])[0]
                 
     # Align features
     df_features = df_input[[f for f in features if f in df_input.columns]]
@@ -165,6 +176,8 @@ def predict(data: FarmerInput):
     
     return {
         "status": "success",
+        "predicted_yield_per_hectare": round(pred_yield, 2),
+        "predicted_total_production": round(total_production, 2),
         "predicted_yield_tons": round(total_production, 2),
         "predicted_msp_per_quintal": round(pred_msp, 2),
         "predicted_market_price_per_quintal": round(pred_market, 2),
@@ -185,4 +198,5 @@ def get_records():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.environ.get("PORT", 8002))
+    uvicorn.run(app, host="0.0.0.0", port=port)
